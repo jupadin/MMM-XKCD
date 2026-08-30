@@ -69,13 +69,23 @@ module.exports = NodeHelper.create({
                 return;
             })
         } else {
-            // Math.random() returns a number between 0 and 1 (exclusive) and increased by 1 before rounding the number,
-            // since a number below 1 may multiplied by 1, would still be below 1 and floored to 0 (which would be the current comic).
-            const randomNumber = Math.floor(Math.random() * 10);
-            console.log(randomNumber);
-            const url = "https://xkcd.com/" + randomNumber + "/info.0.json";
-            
-            fetch(url, requestOptions)
+            // Pick from the full XKCD range, skipping #404 (intentionally missing)
+            fetch(comicJSONURL, requestOptions)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Error fetching latest XKCD comic: HTTP ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(latest => {
+                    let randomNumber;
+                    do {
+                        randomNumber = Math.floor(Math.random() * latest.num) + 1;
+                    } while (randomNumber === 404);
+
+                    const url = `https://xkcd.com/${randomNumber}/info.0.json`;
+                    return fetch(url, requestOptions);
+                })
             .then(response => {
                 // console.log(`${this.name}: Fetching random xkcd comic...`);
                 if (response.status != 200) {
